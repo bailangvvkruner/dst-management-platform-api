@@ -465,10 +465,6 @@ func (g *Game) resolveUgcWorld(rel string) string {
 
 // modConfigKey 返回模组在 modoverrides.lua 中的键名。
 func modConfigKey(modID int) string {
-	if modID == 0 {
-		return "client_mods_disabled"
-	}
-
 	return fmt.Sprintf("workshop-%d", modID)
 }
 
@@ -681,6 +677,9 @@ func (g *Game) enableModInContent(content, key string, options map[string]any) (
 
 // modEnableWithConfig 启用模组并使用给定配置；已启用的世界保留各自配置。
 func (g *Game) modEnableWithConfig(modID int, configurationOptions map[string]any) error {
+	if modID <= 0 {
+		return fmt.Errorf("invalid mod id: %d", modID)
+	}
 	g.modMutex.Lock()
 	defer g.modMutex.Unlock()
 
@@ -819,8 +818,8 @@ func (g *Game) getEnabledMods(worldID int) ([]DownloadedMod, error) {
 		}
 		modID, ok := modIDFromConfigKey(k)
 		if !ok {
-			// 本地模组（如 zz_hidden_tweaks）不是 workshop 模组，不能映射成内置的
-			// client_mods_disabled（ID 0），否则前端会把所有本地模组显示成“禁本地模组”已开启。
+			// 本地模组（如 zz_hidden_tweaks）以及已废弃的 client_mods_disabled
+			// 都不属于 workshop 模组，不进入已启用列表。
 			continue
 		}
 		if _, duplicated := seen[modID]; duplicated {
@@ -836,13 +835,9 @@ func (g *Game) getEnabledMods(worldID int) ([]DownloadedMod, error) {
 }
 
 // modIDFromConfigKey 将 modoverrides.lua 中的键解析为面板使用的模组 ID。
-// client_mods_disabled 是 DMP 内置的“禁本地模组”开关，映射为 0；
-// workshop-<数字> 映射为对应 workshop ID；其他键是本地模组，不参与启用列表。
+// 只有 workshop-<数字> 才映射为对应 workshop ID；本地模组及其他键不参与启用列表。
 func modIDFromConfigKey(key string) (int, bool) {
 	key = strings.TrimSpace(key)
-	if key == "client_mods_disabled" {
-		return 0, true
-	}
 	if !strings.HasPrefix(key, "workshop-") {
 		return 0, false
 	}
@@ -854,6 +849,9 @@ func modIDFromConfigKey(key string) (int, bool) {
 }
 
 func (g *Game) modDisable(modID int) error {
+	if modID <= 0 {
+		return fmt.Errorf("invalid mod id: %d", modID)
+	}
 	g.modMutex.Lock()
 	defer g.modMutex.Unlock()
 

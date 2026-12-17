@@ -264,6 +264,10 @@ func (p *ModORParser) convertLuaTableToGo(lv lua.LValue) (ModORCollection, error
 
 	table.ForEach(func(key lua.LValue, value lua.LValue) {
 		modID := key.String()
+		// 不再支持/展示“禁本地模组”内置项，解析时直接丢弃该历史键。
+		if modID == "client_mods_disabled" {
+			return
+		}
 		if value.Type() == lua.LTTable {
 			if modConfig := p.parseModConfig(value.(*lua.LTable)); modConfig != nil {
 				mods[modID] = modConfig
@@ -465,12 +469,7 @@ func (mc ModORCollection) ToLuaCode() string {
 
 	// 处理每个mod配置
 	for i, workshopID := range workshopIDs {
-		// 处理禁本地配置
-		if workshopID == "client_mods_disabled" {
-			builder.WriteString(fmt.Sprintf("  client_mods_disabled={\n"))
-		} else {
-			builder.WriteString(fmt.Sprintf("  [\"%s\"]={\n", workshopID))
-		}
+		builder.WriteString(fmt.Sprintf("  [\"%s\"]={\n", workshopID))
 		config := mc[workshopID]
 
 		builder.WriteString("    configuration_options={\n")

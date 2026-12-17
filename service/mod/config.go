@@ -260,6 +260,9 @@ func (s *Service) AddEnable(actor service.Actor, roomID, worldID, id int, fileUR
 	if !s.hasPermission(actor, strconv.Itoa(roomID)) {
 		return service.Fail(constant.CodeModNoPermission)
 	}
+	if id <= 0 {
+		return service.Fail(constant.CodeModBadRequest)
+	}
 
 	s.modWriteMutex.Lock()
 	defer s.modWriteMutex.Unlock()
@@ -331,6 +334,9 @@ func (s *Service) AddEnable(actor service.Actor, roomID, worldID, id int, fileUR
 func (s *Service) AddDisable(actor service.Actor, roomID, worldID, id int) service.Result {
 	if !s.hasPermission(actor, strconv.Itoa(roomID)) {
 		return service.Fail(constant.CodeModNoPermission)
+	}
+	if id <= 0 {
+		return service.Fail(constant.CodeModBadRequest)
 	}
 
 	s.modWriteMutex.Lock()

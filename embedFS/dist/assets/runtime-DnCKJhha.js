@@ -1,0 +1,1 @@
+import{Gr as e,ui as t}from"./index-HOFDUywj.js";import n from"./singleLog-ChjvugkY.js";var r={__name:`runtime`,setup(r){return(r,i)=>(t(),e(n,{type:`runtime`}))}};export{r as default};

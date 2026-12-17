@@ -1,0 +1,1 @@
+import{Gr as e,ui as t}from"./index-HOFDUywj.js";import n from"./singleLog-ChjvugkY.js";var r={__name:`steam`,setup(r){return(r,i)=>(t(),e(n,{type:`steam`}))}};export{r as default};

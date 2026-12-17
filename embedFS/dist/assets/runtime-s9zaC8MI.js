@@ -1,1 +1,0 @@
-import{Gr as e,ui as t}from"./index-Jc5EvFS2.js";import n from"./singleLog-Cb6xQIlg.js";var r={__name:`runtime`,setup(r){return(r,i)=>(t(),e(n,{type:`runtime`}))}};export{r as default};
