@@ -45,6 +45,8 @@ func (s *Service) Delete(actor service.Actor, roomID, id int, fileURL string) se
 		logger.Logger.Errorf("删除模组下载状态缓存失败: %v", err)
 	}
 
+	s.applyModHide(roomID)
+
 	return service.Msg("delete success", nil)
 }
 

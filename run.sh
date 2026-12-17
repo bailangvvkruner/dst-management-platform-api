@@ -39,10 +39,10 @@ USER=$(whoami)
 WORK_DIR=$(pwd)
 ExeFile="${WORK_DIR}/dmp"
 
-DMP_GITHUB_HOME_URL="https://github.com/miracleEverywhere/dst-management-platform-api"
-DMP_GITHUB_API_URL="https://api.github.com/repos/miracleEverywhere/dst-management-platform-api/releases/latest"
-SCRIPT_GITHUB="https://raw.githubusercontent.com/miracleEverywhere/dst-management-platform-api/master/run.sh"
-DMP_HOME="https://miraclesses.top/"
+DMP_GITHUB_HOME_URL="https://github.com/bailangvvkruner/dst-management-platform-api"
+DMP_GITHUB_API_URL="https://api.github.com/repos/bailangvvkruner/dst-management-platform-api/releases/latest"
+SCRIPT_GITHUB="https://raw.githubusercontent.com/bailangvvkruner/dst-management-platform-api/master/run.sh"
+DMP_HOME="https://github.com/bailangvvkruner/dst-management-platform-api"
 
 ACCELERATED_URL=""
 OS_NAME=$(uname -s)

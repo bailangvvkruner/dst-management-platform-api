@@ -3,78 +3,110 @@ name: release-packages
 on:
   push:
     tags: [ "v*" ]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v3.2.5)"
+        required: false
+        default: "v3.2.5"
 
 env:
-  REGISTRY_SERVER_ADDRESS: ghcr.io/miracleeverywhere/dst-management-platform-api
+  REGISTRY_SERVER_ADDRESS: ghcr.io/bailangvvkruner/dst-management-platform-api
+
+permissions:
+  contents: write
+  packages: write
 
 jobs:
   build-binary:
-    runs-on: ${{ matrix.os }}
-
-    strategy:
-      matrix:
-        os: [ ubuntu-latest, macos-latest ]
+    runs-on: ubuntu-latest
 
     steps:
       - name: Check out Git repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       - name: Setup Go 1.27.5
         uses: actions/setup-go@v5
         with:
-          go-version: 1.27.5
+          go-version: "1.27.5"
 
-      - name: build-linux
-        env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
-        if: matrix.os == 'ubuntu-latest'
-        run: CGO_ENABLED=0 go build -ldflags '-s -w' -v -o ./dmp ./cmd/dmp && tar zcf dmp.tgz dmp
-
-      - name: build-darwin
-        env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
-        if: matrix.os == 'macos-latest'
-        run: CGO_ENABLED=0 go build -ldflags '-s -w' -v -o ./dmp ./cmd/dmp && tar zcf dmp_darwin.tgz dmp
-
-      - name: build-lite
-        if: matrix.os == 'ubuntu-latest'
+      - name: Build Linux
         run: |
-          CGO_ENABLED=0 go build -ldflags '-s -w' -v -o ./dmp-lite ./cmd/dmp-lite
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags '-s -w' -v -o ./dmp ./cmd/dmp
+          tar zcf dmp.tgz dmp
+          rm -f dmp
+
+      - name: Build macOS
+        run: |
+          CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -trimpath -ldflags '-s -w' -v -o ./dmp ./cmd/dmp
+          tar zcf dmp_darwin.tgz dmp
+          rm -f dmp
+
+      - name: Build Lite
+        run: |
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags '-s -w' -v -o ./dmp-lite ./cmd/dmp-lite
           mkdir -p lite-package
           cp dmp-lite lite-package/
           cp -r lite/dist-lite lite-package/dist-lite
-          cp embedFS/shell/manual_install.sh embedFS/shell/manual_update.sh lite-package/
+          cp embedFS/shell/manual_install.sh embedFS/shell/manual_update.sh embedFS/shell/install_luajit_x86.sh lite-package/
           cp lite/run.sh lite-package/run.sh
-          chmod 755 lite-package/dmp-lite lite-package/manual_install.sh lite-package/manual_update.sh lite-package/run.sh
-          tar zcf dmp-lite.tgz -C lite-package dmp-lite dist-lite manual_install.sh manual_update.sh run.sh
+          chmod 755 lite-package/dmp-lite lite-package/manual_install.sh lite-package/manual_update.sh lite-package/install_luajit_x86.sh lite-package/run.sh
+          tar zcf dmp-lite.tgz -C lite-package dmp-lite dist-lite manual_install.sh manual_update.sh install_luajit_x86.sh run.sh
           rm -rf lite-package
 
-      - name: release
-        uses: softprops/action-gh-release@v1
-        env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+      - name: Resolve release tag
+        id: release_tag
+        run: |
+          TAG="${{ github.event.inputs.tag }}"
+          if [ -z "$TAG" ] || [ "$TAG" = "master" ] || [ "$TAG" = "main" ]; then
+            TAG="${{ github.ref_name }}"
+          fi
+          if [ -z "$TAG" ] || [ "$TAG" = "master" ] || [ "$TAG" = "main" ]; then
+            TAG="v3.2.5"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Release
+        uses: softprops/action-gh-release@v2
         with:
           draft: true
-          token: ${{ secrets.GH_TOKEN }}
+          tag_name: ${{ steps.release_tag.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          token: ${{ secrets.GITHUB_TOKEN }}
           files: |
             ./*.tgz
 
   build-image:
     runs-on: ubuntu-latest
-    env:
-      TAG: ${{ github.ref_name }}
+    permissions:
+      contents: read
+      packages: write
+
     steps:
       - uses: actions/checkout@v4
 
-      - name: Login to GitHub Package Registry
-        uses: docker/login-action@v2
+      - name: Resolve image tag
+        id: image_tag
+        run: |
+          TAG="${{ github.event.inputs.tag }}"
+          if [ -z "$TAG" ] || [ "$TAG" = "master" ] || [ "$TAG" = "main" ]; then
+            TAG="${{ github.ref_name }}"
+          fi
+          if [ -z "$TAG" ] || [ "$TAG" = "master" ] || [ "$TAG" = "main" ]; then
+            TAG="v3.2.5"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v3
         with:
           registry: ghcr.io
-          username: ${{ github.repository_owner }}
-          password: ${{ secrets.PACKAGE_TOKEN }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and push Docker image
         run: |
-          docker build -f ./docker/Dockerfile -t ${{ env.REGISTRY_SERVER_ADDRESS }}:${{ env.TAG }} -t ${{ env.REGISTRY_SERVER_ADDRESS }}:latest .
-          docker push ${{ env.REGISTRY_SERVER_ADDRESS }}:${{ env.TAG }}
-          docker push ${{ env.REGISTRY_SERVER_ADDRESS }}:latest
+          TAG="${{ steps.image_tag.outputs.tag }}"
+          docker build -f ./docker/Dockerfile -t "${{ env.REGISTRY_SERVER_ADDRESS }}:${TAG}" -t "${{ env.REGISTRY_SERVER_ADDRESS }}:latest" .
+          docker push "${{ env.REGISTRY_SERVER_ADDRESS }}:${TAG}"
+          docker push "${{ env.REGISTRY_SERVER_ADDRESS }}:latest"

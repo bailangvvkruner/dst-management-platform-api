@@ -97,6 +97,7 @@ func (s *Service) importRoomFromZip(actor service.Actor, savePath, unzipPath str
 		roomSetting.ScheduledStartStopSetting = "{\"start\":\"07:00:00\",\"stop\":\"01:00:00\"}"
 		roomSetting.AnnounceSetting = "[]"
 		roomSetting.StartType = "32-bit"
+		roomSetting.HideMods = dst.ModHideAuto
 	} else {
 		dbRoom, errRoom := s.roomDao.GetRoomByID(roomID)
 		if errRoom != nil {
@@ -133,6 +134,13 @@ func (s *Service) importRoomFromZip(actor service.Actor, savePath, unzipPath str
 			logger.Logger.Errorf("查询房间设置失败, roomID: %d, err: %v", roomID, errRoom)
 			return nil, constant.CodeRoomDBError, errRoom
 		}
+		// 导入到已有房间保留原房间设置（启动类型、隐藏模组模式、备份/重启等），
+		// 否则后续 SaveAll 会用零值覆盖 cluster.ini，且 SaveAll 后能恢复隐藏标记。
+		roomSetting = *existRoomSetting
+		if !dst.IsValidModHideMode(roomSetting.HideMods) {
+			roomSetting.HideMods = dst.ModHideAuto
+		}
+		roomSetting.HideMods = dst.NormalizeModHideMode(roomSetting.HideMods)
 	}
 
 	// 判断是否为统一模组
@@ -181,12 +189,21 @@ func (s *Service) importRoomFromZip(actor service.Actor, savePath, unzipPath str
 		// 不更新 roomSetting
 	}
 
+	if roomSetting.HideMods == "" {
+		roomSetting.HideMods = dst.ModHideAuto
+	}
+	if !dst.IsValidModHideMode(roomSetting.HideMods) {
+		roomSetting.HideMods = dst.ModHideAuto
+	}
+	roomSetting.HideMods = dst.NormalizeModHideMode(roomSetting.HideMods)
+
 	game := dst.NewGameController(&room, &worlds, &roomSetting, actor.Lang)
 	_ = game.StopAllWorld()
 	if err = game.SaveAll(); err != nil {
 		logger.Logger.Errorf("配置写入磁盘失败, err: %v", err)
 		return nil, constant.CodeRoomWriteFileFail, err
 	}
+	game.ApplyModHideSafe()
 
 	clusterPath := fmt.Sprintf("%s/Cluster_%d", utils.ClusterPath, room.ID)
 

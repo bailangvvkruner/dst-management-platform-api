@@ -173,7 +173,7 @@ func run() {
 	// 初始化即注册路由
 	// 业务依赖统一在 service 层构造，app 层 handler 只接收 service
 	roomSvc := roomsvc.New(userDao, roomDao, worldDao, roomSettingDao, favoriteDao, globalSettingDao, uidMapDao, roomAISettingDao, aiManager)
-	modSvc := modsvc.New(roomDao, worldDao, userDao, modInfoDao, modConfigDao, bannedModDao)
+	modSvc := modsvc.New(roomDao, worldDao, userDao, modInfoDao, modConfigDao, bannedModDao, roomSettingDao)
 
 	user.NewHandler(usersvc.New(userDao, modConfigDao)).RegisterRoutes(r)
 	room.NewHandler(roomSvc).RegisterRoutes(r)

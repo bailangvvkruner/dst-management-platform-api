@@ -1,0 +1,1 @@
+import{Gr as e,ui as t}from"./index-Jc5EvFS2.js";import n from"./singleLog-Cb6xQIlg.js";var r={__name:`access`,setup(r){return(r,i)=>(t(),e(n,{type:`access`}))}};export{r as default};

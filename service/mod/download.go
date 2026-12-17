@@ -90,6 +90,9 @@ func (s *Service) ModDownload(actor service.Actor, roomID, id int, fileURL, size
 			logger.Logger.Warnf("保存模组到用户缓存失败, username: %s, modID: %d, err: %v", actor.Username, id, saveErr)
 		}
 
+		// 下载完成后立即按房间当前模式隐藏模组，避免新下载的 modinfo.lua 覆盖隐藏标记。
+		s.applyModHide(roomID)
+
 		return nil
 	}
 

@@ -1,55 +1,68 @@
-# 第1阶段：构建应用程序
-FROM --platform=$BUILDPLATFORM golang:1.27.5 AS build
+# 第1阶段：构建应用（构建镜像不进入最终镜像）
+FROM golang:1.27.5 AS build
 
 ARG GOPROXY
 ARG GOSUMDB
 ARG GOPRIVATE
+ARG TARGETOS
 ARG TARGETARCH
 
 WORKDIR /app
 
-# 设置GO111MODULE环境变量为on，启用Go模块支持 (此行注释掉，可能已默认启用)
-# ENV GO111MODULE=on
+COPY go.mod go.sum ./
+RUN go mod download
 
-# 复制当前目录下的所有文件到容器的/app目录
 COPY . .
 
-RUN CGO_ENABLED=0 go build -ldflags '-s -w' -v -o dmp ./cmd/dmp
+RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH:-amd64} \
+    go build -trimpath -ldflags '-s -w' -v -o dmp ./cmd/dmp
 
+# 第2阶段：精简运行时（Debian 12 bookworm，glibc 2.36）
+FROM debian:bookworm-slim
 
-# 第2阶段：运行时环境
-FROM ubuntu:24.04
+ENV DEBIAN_FRONTEND=noninteractive
+
+# 仅保留 DST 32/64 位运行、SteamCMD、面板控制台与自动下载所需的最小依赖
+RUN dpkg --add-architecture i386 \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates \
+        curl \
+        wget \
+        screen \
+        procps \
+        tar \
+        gzip \
+        unzip \
+        lib32gcc-s1 \
+        lib32stdc++6 \
+        libcurl4-gnutls-dev \
+        libcurl4-gnutls-dev:i386 \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
 WORKDIR /root
 
-# 从构建阶段复制必要的文件
 COPY --from=build /app/dmp /root/dmp
 COPY --from=build /app/docker/entry-point.sh /root/entry-point.sh
+COPY --from=build /app/embedFS/shell/manual_install.sh /root/manual_install.sh
+COPY --from=build /app/embedFS/shell/manual_update.sh /root/manual_update.sh
+COPY --from=build /app/embedFS/shell/install_luajit_x86.sh /root/install_luajit_x86.sh
+# 卷会遮蔽 /root/dmp_files，因此把内嵌 x64 LuaJIT 放到镜像系统目录供入口脚本填充
+COPY --from=build /app/embedFS/luajit /usr/local/share/dmp/luajit
 
-RUN dpkg --add-architecture i386 && \
-    apt-get update && \
-    apt-get install -y lib32gcc-s1 && \
-    apt-get install -y libcurl4-gnutls-dev:i386 && \
-    apt-get install -y screen wget && \
-    apt-get install -y lib32stdc++6 && \
-    apt-get clean && \
-    rm -rf /var/lib/apt/lists/*
-RUN chmod +x /root/dmp /root/entry-point.sh
-RUN mkdir -p /root/data /root/.klei
-
-# 安装steamcmd
-RUN wget https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz
-RUN tar -zxvf steamcmd_linux.tar.gz
-RUN rm -f steamcmd_linux.tar.gz
+RUN chmod +x /root/dmp /root/entry-point.sh /root/manual_install.sh /root/manual_update.sh /root/install_luajit_x86.sh \
+    && mkdir -p /root/data /root/.klei /root/dmp_files/luajit /root/logs /root/dst /root/steamcmd
 
 # 环境变量
-# - 平台暴露端口，默认为80
-ENV DMP_PORT=80
+# - 平台暴露端口，默认为 8082（compose 可覆盖）
+ENV DMP_PORT=8082
 # 是否以容器方式启动
 ENV DMP_IN_CONTAINER=1
+# 首次启动自动下载安装 DST；已安装时跳过，可设为 0 关闭
+ENV DMP_AUTO_INSTALL_GAME=1
 
 # web端口
-EXPOSE 80/tcp
+EXPOSE 8082/tcp
 
-# 设置容器启动时执行的脚本
 ENTRYPOINT ["/root/entry-point.sh"]

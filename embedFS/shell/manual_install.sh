@@ -54,14 +54,17 @@ function check_wget() {
 
 # 安装依赖
 OS=$(grep -P "^ID=" /etc/os-release | awk -F'=' '{print($2)}' | sed "s/['\"]//g")
-if [[ "${OS}" == "ubuntu" || "${OS}" == "debian" ]]; then
-    install_ubuntu
-else
-    if grep -P "^ID_LIKE=" /etc/os-release | awk -F'=' '{print($2)}' | sed "s/['\"]//g" | grep rhel > /dev/null 2>&1; then
-        install_rhel
+# 容器镜像已内置运行依赖，避免面板内重建/更新时再次 apt-get 修改容器
+if [[ "${DMP_IN_CONTAINER}" != "1" ]]; then
+    if [[ "${OS}" == "ubuntu" || "${OS}" == "debian" ]]; then
+        install_ubuntu
     else
-        echo -e "系统不支持"
-        error_exit
+        if grep -P "^ID_LIKE=" /etc/os-release | awk -F'=' '{print($2)}' | sed "s/['\"]//g" | grep rhel > /dev/null 2>&1; then
+            install_rhel
+        else
+            echo -e "系统不支持"
+            error_exit
+        fi
     fi
 fi
 
@@ -71,15 +74,16 @@ check_screen
 # 检查wget命令
 check_wget
 
-# 清理并安装steamcmd
-# 容器中不安装steamcmd
-if [[ "${DMP_IN_CONTAINER}" != "1" ]] ;then
-	cd "$WORK_DIR" || error_exit
+# 仅在缺失时安装 steamcmd，保留已完成的 SteamCMD 自更新文件
+cd "$WORK_DIR" || error_exit
+if [[ ! -f "$STEAM_DIR/steamcmd.sh" ]]; then
     rm -f steamcmd_linux.tar.gz
-    wget https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz
-	rm -rf "$STEAM_DIR"
-	mkdir -p "$STEAM_DIR"
-	tar -zxvf steamcmd_linux.tar.gz -C "$STEAM_DIR"
+    if ! wget -O steamcmd_linux.tar.gz https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz; then
+        wget -O steamcmd_linux.tar.gz https://media.steampowered.com/client/installer/steamcmd_linux.tar.gz || error_exit
+    fi
+    mkdir -p "$STEAM_DIR"
+    tar -zxvf steamcmd_linux.tar.gz -C "$STEAM_DIR" || error_exit
+    rm -f steamcmd_linux.tar.gz
 fi
 
 # 安装DST
@@ -115,15 +119,28 @@ else
 	[ ! -L "dst/bin/lib32/libcurl-gnutls.so.4" ] && ln -sf /usr/lib/libcurl.so.4 dst/bin/lib32/libcurl-gnutls.so.4
 fi
 
-# luajit
+# 64位 luajit：仅在尚未安装时写入，保留已有的自定义 x64 LuaJIT 启动器
 cd "$WORK_DIR" || error_exit
-cp dmp_files/luajit/* dst/bin64/
-cat >dst/bin64/dontstarve_dedicated_server_nullrenderer_x64_luajit <<-"EOF"
+if [[ ! -f "dst/bin64/dontstarve_dedicated_server_nullrenderer_x64_luajit" && -d "dmp_files/luajit" ]]; then
+    mkdir -p dst/bin64
+    cp -a dmp_files/luajit/* dst/bin64/ || true
+    cat >dst/bin64/dontstarve_dedicated_server_nullrenderer_x64_luajit <<-"EOF"
+#!/bin/bash
+cd "$(dirname "$0")" || exit 1
 export LD_PRELOAD=./libpreload.so
-./dontstarve_dedicated_server_nullrenderer_x64 "$@"
-unset LD_PRELOAD
+exec ./dontstarve_dedicated_server_nullrenderer_x64 "$@"
 EOF
-chmod --reference=dst/bin64/dontstarve_dedicated_server_nullrenderer_x64 dst/bin64/dontstarve_dedicated_server_nullrenderer_x64_luajit
+    if [[ -f dst/bin64/dontstarve_dedicated_server_nullrenderer_x64 ]]; then
+        chmod --reference=dst/bin64/dontstarve_dedicated_server_nullrenderer_x64 dst/bin64/dontstarve_dedicated_server_nullrenderer_x64_luajit 2>/dev/null || chmod +x dst/bin64/dontstarve_dedicated_server_nullrenderer_x64_luajit
+    else
+        chmod +x dst/bin64/dontstarve_dedicated_server_nullrenderer_x64_luajit
+    fi
+fi
+
+# 32位 LuaJIT：独立启动器 dontstarve_dedicated_server_nullrenderer_luajit，不覆盖原版二进制
+if [[ -f "$WORK_DIR/install_luajit_x86.sh" ]]; then
+    bash "$WORK_DIR/install_luajit_x86.sh" || echo -e "[WARN] 32位 LuaJIT 安装失败，可稍后重试 install_luajit_x86.sh"
+fi
 
 # 清理
 cd "$WORK_DIR" || error_exit

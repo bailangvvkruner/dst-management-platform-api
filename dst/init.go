@@ -114,6 +114,14 @@ func (g *Game) generateGameStartCmd(screenName, customGameStartupCmd, worldName 
 		switch g.setting.StartType {
 		case "32-bit":
 			startCmd = fmt.Sprintf("cd dst/bin/ && screen -d -h 200 -m -S %s %s ./dontstarve_dedicated_server_nullrenderer -console -cluster %s -shard %s", quotedScreenName, customGameStartupCmd, g.clusterName, quotedWorldName)
+		case "32-bit-luajit":
+			launcher := fmt.Sprintf("%s/dst/bin/dontstarve_dedicated_server_nullrenderer_luajit", cache.CurrentDir)
+			if utils.FileDirectoryExists(launcher) {
+				startCmd = fmt.Sprintf("cd dst/bin/ && screen -d -h 200 -m -S %s %s ./dontstarve_dedicated_server_nullrenderer_luajit -console -cluster %s -shard %s", quotedScreenName, customGameStartupCmd, g.clusterName, quotedWorldName)
+			} else {
+				logger.Logger.Warnf("32位 LuaJIT 启动器不存在，回退到原版32位: %s", launcher)
+				startCmd = fmt.Sprintf("cd dst/bin/ && screen -d -h 200 -m -S %s %s ./dontstarve_dedicated_server_nullrenderer -console -cluster %s -shard %s", quotedScreenName, customGameStartupCmd, g.clusterName, quotedWorldName)
+			}
 		case "64-bit":
 			startCmd = fmt.Sprintf("cd dst/bin64/ && screen -d -h 200 -m -S %s %s ./dontstarve_dedicated_server_nullrenderer_x64 -console -cluster %s -shard %s", quotedScreenName, customGameStartupCmd, g.clusterName, quotedWorldName)
 		case "luajit":

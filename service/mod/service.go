@@ -20,21 +20,23 @@ type Service struct {
 	worldDao     *dao.WorldDAO
 	userDao      *dao.UserDAO
 	modInfoDao   *dao.ModInfoDAO
-	modConfigDao *dao.ModConfigDAO
-	bannedModDao *dao.BannedModDAO
+	modConfigDao    *dao.ModConfigDAO
+	bannedModDao    *dao.BannedModDAO
+	roomSettingDao  *dao.RoomSettingDAO
 	// modWriteMutex 串行化模组配置的读写与落盘，避免自动保存和启用/禁用并发写坏 modoverrides。
 	modWriteMutex sync.Mutex
 }
 
 // New 创建模组模块 service
-func New(roomDao *dao.RoomDAO, worldDao *dao.WorldDAO, userDao *dao.UserDAO, modInfoDao *dao.ModInfoDAO, modConfigDao *dao.ModConfigDAO, bannedModDao *dao.BannedModDAO) *Service {
+func New(roomDao *dao.RoomDAO, worldDao *dao.WorldDAO, userDao *dao.UserDAO, modInfoDao *dao.ModInfoDAO, modConfigDao *dao.ModConfigDAO, bannedModDao *dao.BannedModDAO, roomSettingDao *dao.RoomSettingDAO) *Service {
 	return &Service{
-		roomDao:      roomDao,
-		worldDao:     worldDao,
-		userDao:      userDao,
-		modInfoDao:   modInfoDao,
-		modConfigDao: modConfigDao,
-		bannedModDao: bannedModDao,
+		roomDao:        roomDao,
+		worldDao:       worldDao,
+		userDao:        userDao,
+		modInfoDao:     modInfoDao,
+		modConfigDao:   modConfigDao,
+		bannedModDao:   bannedModDao,
+		roomSettingDao: roomSettingDao,
 	}
 }
 

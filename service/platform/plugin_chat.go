@@ -60,7 +60,7 @@ func (s *Service) installAiChatPlugin(actor service.Actor, proxy string) service
 	return service.Msg("install success", nil)
 }
 
-const aiChatWikiURL = "https://raw.githubusercontent.com/miracleEverywhere/dst-management-platform-api/master/aichat/wiki/wiki.zip"
+const aiChatWikiURL = "https://raw.githubusercontent.com/bailangvvkruner/dst-management-platform-api/master/aichat/wiki/wiki.zip"
 
 func installAiChatWiki(proxy string) error {
 	downloadURL := aiChatWikiURL

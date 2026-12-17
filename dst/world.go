@@ -226,6 +226,9 @@ func (g *Game) startWorld(id int) error {
 		return err
 	}
 
+	// 铁律：启动前重新应用模组隐藏，防止 Steam/面板更新覆盖 modinfo.lua。
+	g.ApplyModHideSafe()
+
 	world, err = g.getWorldByID(id)
 	if err != nil {
 		return err
@@ -258,6 +261,9 @@ func (g *Game) startAllWorld() error {
 	if err != nil {
 		return err
 	}
+
+	// 铁律：启动前重新应用模组隐藏，防止 Steam/面板更新覆盖 modinfo.lua。
+	g.ApplyModHideSafe()
 
 	for _, world := range g.worldSaveData {
 		// 如果正在运行，则跳过

@@ -32,10 +32,10 @@ LOG_FILE="${LOG_DIR}/dmp-lite.log"
 
 cd "${WORK_DIR}" || exit 1
 
-DMP_GITHUB_HOME_URL="https://github.com/miracleEverywhere/dst-management-platform-api"
-DMP_GITHUB_API_URL="https://api.github.com/repos/miracleEverywhere/dst-management-platform-api/releases/latest"
-SCRIPT_GITHUB="https://raw.githubusercontent.com/miracleEverywhere/dst-management-platform-api/master/lite/run.sh"
-DMP_HOME="https://miraclesses.top/"
+DMP_GITHUB_HOME_URL="https://github.com/bailangvvkruner/dst-management-platform-api"
+DMP_GITHUB_API_URL="https://api.github.com/repos/bailangvvkruner/dst-management-platform-api/releases/latest"
+SCRIPT_GITHUB="https://raw.githubusercontent.com/bailangvvkruner/dst-management-platform-api/master/lite/run.sh"
+DMP_HOME="https://github.com/bailangvvkruner/dst-management-platform-api"
 
 # lite 发布流水线只产出 Linux 安装包
 ARCHIVE_NAME="dmp-lite.tgz"

@@ -22,6 +22,7 @@ type RoomSetting struct {
 	CustomIP                  string `gorm:"column:custom_ip" json:"customIP"`
 	CustomPort                int    `gorm:"column:custom_port" json:"customPort"`
 	WebhookSetting            string `gorm:"column:webhook_setting" json:"webhookSetting"`
+	HideMods                  string `gorm:"column:hide_mods;default:auto" json:"hideMods"`
 }
 
 func (RoomSetting) TableName() string {

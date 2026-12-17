@@ -250,6 +250,8 @@ func (s *Service) SettingModConfigValuePut(actor service.Actor, roomID, worldID,
 		return service.Fail(constant.CodeModDBError)
 	}
 
+	s.applyModHide(roomID)
+
 	return service.Msg("modify mod configuration values success", nil)
 }
 
@@ -314,6 +316,8 @@ func (s *Service) AddEnable(actor service.Actor, roomID, worldID, id int, fileUR
 		return service.Fail(constant.CodeModDBError)
 	}
 
+	s.applyModHide(roomID)
+
 	// 启用本身不受全局屏蔽影响：banned_mods.txt 由游戏引擎在加载时过滤。
 	// 这里只在启用成功后额外提示，避免面板显示「已启用」而用户不知道模组不会被加载。
 	if s.isModBanned(id) {
@@ -353,6 +357,8 @@ func (s *Service) AddDisable(actor service.Actor, roomID, worldID, id int) servi
 		logger.Logger.Errorf("更新模组配置失败, roomID: %d, err: %v", roomID, err)
 		return service.Fail(constant.CodeModDBError)
 	}
+
+	s.applyModHide(roomID)
 
 	return service.Msg("mod disable success", nil)
 }

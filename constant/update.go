@@ -11,7 +11,7 @@ import "time"
 //     不污染工作目录根部（根部只留可执行文件，备份与临时文件都在 dmp_files 下）。
 const (
 	// GitHubReleaseAPI 平台最新 Release 元数据接口
-	GitHubReleaseAPI = "https://api.github.com/repos/miracleEverywhere/dst-management-platform-api/releases/latest"
+	GitHubReleaseAPI = "https://api.github.com/repos/bailangvvkruner/dst-management-platform-api/releases/latest"
 	// GitHubReleaseAPI = "http://127.0.0.1:8080/latest"
 
 	// UpdateDir 自更新工作目录（相对工作目录）

@@ -13,6 +13,34 @@ import (
 	"strings"
 )
 
+// normalizeStartType 校验并归一化启动类型；空值回退到原版32位。
+func normalizeStartType(startType string) (string, bool) {
+	switch strings.TrimSpace(startType) {
+	case "", "32-bit":
+		return "32-bit", true
+	case "32-bit-luajit":
+		return "32-bit-luajit", true
+	case "64-bit":
+		return "64-bit", true
+	case "luajit":
+		return "luajit", true
+	default:
+		return "", false
+	}
+}
+
+// normalizeHideModsForCreate 校验创建房间时的隐藏模组模式；空值默认 auto。
+func normalizeHideModsForCreate(hideMods string) (string, bool) {
+	raw := strings.TrimSpace(hideMods)
+	if raw == "" {
+		return dst.ModHideAuto, true
+	}
+	if !dst.IsValidModHideMode(raw) {
+		return "", false
+	}
+	return dst.NormalizeModHideMode(raw), true
+}
+
 // Create 创建房间
 func (s *Service) Create(actor service.Actor, reqForm XRoomTotalInfo) service.Result {
 	permission, err := s.hasCreatePermission(actor)
@@ -47,6 +75,17 @@ func (s *Service) Create(actor service.Actor, reqForm XRoomTotalInfo) service.Re
 	if !utils.IsValidGameMode(reqForm.RoomData.GameMode) {
 		return service.Fail(constant.CodeRoomBadRequest)
 	}
+
+	startType, ok := normalizeStartType(reqForm.RoomSettingData.StartType)
+	if !ok {
+		return service.Fail(constant.CodeRoomBadRequest)
+	}
+	reqForm.RoomSettingData.StartType = startType
+	hideMods, ok := normalizeHideModsForCreate(reqForm.RoomSettingData.HideMods)
+	if !ok {
+		return service.Fail(constant.CodeRoomBadRequest)
+	}
+	reqForm.RoomSettingData.HideMods = hideMods
 
 	// 端口冲突检测
 	// MasterPort（[SHARD] master_port）不参与检测，允许重复
@@ -103,6 +142,7 @@ func (s *Service) Create(actor service.Actor, reqForm XRoomTotalInfo) service.Re
 		logger.Logger.Errorf("配置写入磁盘失败, err: %v", err)
 		saveResult = service.Fail(constant.CodeRoomWriteFileFail)
 	}
+	game.ApplyModHideSafe()
 
 	processJobs(game, reqForm.RoomData.ID, reqForm.RoomSettingData)
 
@@ -228,6 +268,32 @@ func (s *Service) Update(actor service.Actor, reqForm XRoomTotalInfo) service.Re
 		}
 	}
 
+	startType, ok := normalizeStartType(reqForm.RoomSettingData.StartType)
+	if !ok {
+		logger.Logger.Infof("请求参数错误: 不支持的启动类型 %q, roomID: %d", reqForm.RoomSettingData.StartType, roomID)
+		return service.Fail(constant.CodeRoomBadRequest)
+	}
+	reqForm.RoomSettingData.StartType = startType
+
+	// 未携带 hideMods 的旧客户端/旧数据保留原设置，避免保存房间时意外关闭隐藏。
+	hideRaw := strings.TrimSpace(reqForm.RoomSettingData.HideMods)
+	if hideRaw == "" {
+		oldSetting, settingErr := s.roomSettingDao.GetRoomSettingsByRoomID(roomID)
+		if settingErr != nil {
+			logger.Logger.Errorf("查询房间设置失败, roomID: %d, err: %v", roomID, settingErr)
+			return service.Fail(constant.CodeRoomDBError)
+		}
+		hideRaw = oldSetting.HideMods
+		if strings.TrimSpace(hideRaw) == "" {
+			hideRaw = dst.ModHideAuto
+		}
+	}
+	if !dst.IsValidModHideMode(hideRaw) {
+		logger.Logger.Infof("请求参数错误: 不支持的隐藏模组模式 %q, roomID: %d", reqForm.RoomSettingData.HideMods, roomID)
+		return service.Fail(constant.CodeRoomBadRequest)
+	}
+	reqForm.RoomSettingData.HideMods = dst.NormalizeModHideMode(hideRaw)
+
 	if err = s.roomDao.UpdateConfiguration(&reqForm.RoomData, &reqForm.WorldData, &reqForm.RoomSettingData); err != nil {
 		logger.Logger.Errorf("事务更新房间失败, err: %v", err)
 		return service.Fail(constant.CodeRoomDBError)
@@ -240,6 +306,7 @@ func (s *Service) Update(actor service.Actor, reqForm XRoomTotalInfo) service.Re
 		logger.Logger.Errorf("配置写入磁盘失败, err: %v", err)
 		saveResult = service.Fail(constant.CodeRoomWriteFileFail)
 	}
+	game.ApplyModHideSafe()
 
 	if reqForm.RoomData.Status {
 		processJobs(game, reqForm.RoomData.ID, reqForm.RoomSettingData)

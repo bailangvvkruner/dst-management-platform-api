@@ -89,6 +89,18 @@ func GenerateDefaultFile() {
 			logger.Logger.Errorf("生成手动安装脚本失败, err: %v", err)
 			panic("生成手动安装脚本失败")
 		}
+
+		// 32位 LuaJIT 自动安装器（Linux x86）
+		err = CopyEmbeddedFiles(Shell, "shell", "./", "", "install_luajit_x86.sh")
+		if err != nil {
+			logger.Logger.Errorf("生成32位LuaJIT安装脚本失败, err: %v", err)
+			panic("生成32位LuaJIT安装脚本失败")
+		}
+		err = utils.ChangeFileMode("./install_luajit_x86.sh", 0755)
+		if err != nil {
+			logger.Logger.Errorf("32位LuaJIT安装脚本添加权限失败, err: %v", err)
+			panic("32位LuaJIT安装脚本添加权限失败")
+		}
 	}
 
 	//install chmod

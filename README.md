@@ -1,129 +1,78 @@
-### [中文文档] | [[README](docs/README.md)]
+# DMP 饥荒管理平台（32/64 位 + 隐藏模组 Fork）
 
-# DMP 饥荒管理平台
+基于 [miracleEverywhere/dst-management-platform-api](https://github.com/miracleEverywhere/dst-management-platform-api) 的增强分支，源码与镜像发布在：
 
-![GitHub Release](https://img.shields.io/github/v/release/miracleEverywhere/dst-management-platform-api)
-![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/miracleEverywhere/dst-management-platform-api/total)
-![GitHub commit activity](https://img.shields.io/github/commit-activity/t/miracleEverywhere/dst-management-platform-api)
-![GitHub License](https://img.shields.io/github/license/miracleEverywhere/dst-management-platform-api)
-![GitHub go.mod Go version](https://img.shields.io/github/go-mod/go-version/miracleEverywhere/dst-management-platform-api)
-[![zread](https://img.shields.io/badge/Ask_Zread-_.svg?style=flat&color=00b0aa&labelColor=000000&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iMTYiIHZpZXdCb3g9IjAgMCAxNiAxNiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTQuOTYxNTYgMS42MDAxSDIuMjQxNTZDMS44ODgxIDEuNjAwMSAxLjYwMTU2IDEuODg2NjQgMS42MDE1NiAyLjI0MDFWNC45NjAxQzEuNjAxNTYgNS4zMTM1NiAxLjg4ODEgNS42MDAxIDIuMjQxNTYgNS42MDAxSDQuOTYxNTZDNS4zMTUwMiA1LjYwMDEgNS42MDE1NiA1LjMxMzU2IDUuNjAxNTYgNC45NjAxVjIuMjQwMUM1LjYwMTU2IDEuODg2NjQgNS4zMTUwMiAxLjYwMDEgNC45NjE1NiAxLjYwMDFaIiBmaWxsPSIjZmZmIi8%2BCjxwYXRoIGQ9Ik00Ljk2MTU2IDEwLjM5OTlIMi4yNDE1NkMxLjg4ODEgMTAuMzk5OSAxLjYwMTU2IDEwLjY4NjQgMS42MDE1NiAxMS4wMzk5VjEzLjc1OTlDMS42MDE1NiAxNC4xMTM0IDEuODg4MSAxNC4zOTk5IDIuMjQxNTYgMTQuMzk5OUg0Ljk2MTU2QzUuMzE1MDIgMTQuMzk5OSA1LjYwMTU2IDE0LjExMzQgNS42MDE1NiAxMy43NTk5VjExLjAzOTlDNS42MDE1NiAxMC42ODY0IDUuMzE1MDIgMTAuMzk5OSA0Ljk2MTU2IDEwLjM5OTlaIiBmaWxsPSIjZmZmIi8%2BCjxwYXRoIGQ9Ik0xMy43NTg0IDEuNjAwMUgxMS4wMzg0QzEwLjY4NSAxLjYwMDEgMTAuMzk4NCAxLjg4NjY0IDEwLjM5ODQgMi4yNDAxVjQuOTYwMUMxMC4zOTg0IDUuMzEzNTYgMTAuNjg1IDUuNjAwMSAxMS4wMzg0IDUuNjAwMUgxMy43NTg0QzE0LjExMTkgNS42MDAxIDE0LjM5ODQgNS4zMTM1NiAxNC4zOTg0IDQuOTYwMVYyLjI0MDFDMTQuMzk4NCAxLjg4NjY0IDE0LjExMTkgMS42MDAxIDEzLjc1ODQgMS42MDAxWiIgZmlsbD0iI2ZmZiIvPgo8cGF0aCBkPSJNNCAxMkwxMiA0TDQgMTJaIiBmaWxsPSIjZmZmIi8%2BCjxwYXRoIGQ9Ik00IDEyTDEyIDQiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4K&logoColor=ffffff)](https://zread.ai/miracleEverywhere/dst-management-platform-api)
+- 源码：<https://github.com/bailangvvkruner/dst-management-platform-api>
+- 前端：<https://github.com/bailangvvkruner/dst-management-platform-web>
+- 镜像：`ghcr.io/bailangvvkruner/dst-management-platform-api:latest`
 
-![Linux](https://img.shields.io/badge/Linux-完整支持-brightgreen)
-![MacOS](https://img.shields.io/badge/MacOS-完整支持-brightgreen)
-![Windows](https://img.shields.io/badge/Windows-WSL%E6%94%AF%E6%8C%81-brightgreen)
+## 本 Fork 新增内容
 
-<div>
-    <img src="docs/images/dmp.svg" height="200" alt="DMP"/>
-    <h3>:sparkling_heart: 支持多房间、多用户、多权限管理 :sparkling_heart:</h3>
-    <h3>:star2: 一键开启你的饥荒之旅 :star2:</h3>
-    <h3>:tada: <a href="https://docs.miraclesses.top/faq/group.html">欢迎加群</a> :tada:</h3>
-</div>
+1. **存档导入/导出与模组管理**：沿用 DMP 的存档 ZIP 导入/导出、模组搜索/下载/配置/禁用等能力。
+2. **隐藏模组（hide_mods）**：按房间设置三种模式：
+   - `auto`（默认）：隐藏 `all_clients_require_mod != true` 的模组；
+   - `hide`：强制隐藏全部模组；
+   - `off`：取消隐藏。
+   - 接口：`GET /v3/mod/hide_mode?roomID=1`、`PUT /v3/mod/hide_mode`（JSON：`{"roomID":1,"mode":"hide"}`）。
+   - 只修改 `modinfo.lua` 隐藏标记，不删除 `modoverrides.lua` 中的模组；在保存模组配置、启用/禁用、下载、删除、房间创建/更新、导入存档、启动世界后自动应用。
+   - 前端模组页右上角提供 `隐藏 / 关闭 / 自动` 切换。
+3. **启动类型可选 32 位 / 64 位 + LuaJIT**：
+   - `32-bit`：原版 32 位
+   - `32-bit-luajit`：32 位 + LuaJIT（独立启动器 `bin/dontstarve_dedicated_server_nullrenderer_luajit`，不动原版二进制）
+   - `64-bit`：原版 64 位
+   - `luajit`：64 位 + LuaJIT（前端标注 LuaJIT (64-bit)）
+4. **自动网络下载**：
+   - 容器首次启动且未检测到 DST 时，自动下载 SteamCMD 并通过 SteamCMD 安装 DST（`DMP_AUTO_INSTALL_GAME=0` 可关闭）。
+   - 自动下载安装 32 位 LuaJIT 发行包（GitHub Release，带 sha256 校验与 gh-proxy 镜像回退），已安装时跳过（`DMP_LUAJIT_X86_FORCE=1` 可强制更新）。
+   - 自动补齐 64 位 LuaJIT 启动器；已有自定义 x64 启动器时保留不动。
+5. **精简 Docker 镜像**：多阶段构建，运行时 `debian:bookworm-slim`，静态编译 Go，仅保留运行依赖。
+6. **自动构建发布**：推送 `v*` 标签触发 GitHub Actions，构建 `dmp.tgz` / `dmp_darwin.tgz` / `dmp-lite.tgz` 草稿 Release，并推送 GHCR 镜像 `:v3.2.5` 与 `:latest`。
 
----
+## 快速部署（Docker Compose）
 
-## :strawberry: 详细文档
+```bash
+mkdir -p /data/dmp/{data,logs,dmp_files,steamcmd,klei,dst} /data/dmp/klei/DoNotStarveTogether
+cd /data/dmp
+cat > docker-compose.yml <<'YAML'
+services:
+  dmp:
+    image: ghcr.io/bailangvvkruner/dst-management-platform-api:latest
+    container_name: dmp
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./klei:/root/.klei
+      - ./data:/root/data
+      - ./dst:/root/dst
+      - ./logs:/root/logs
+      - ./dmp_files:/root/dmp_files
+      - ./steamcmd:/root/steamcmd
+      - /etc/localtime:/etc/localtime:ro
+    environment:
+      - TZ=Asia/Shanghai
+      - DMP_PORT=8082
+      - LEVEL=info
+      - DMP_AUTO_INSTALL_GAME=1
+YAML
+docker compose pull
+docker compose up -d
+docker logs -f dmp
+```
 
-**项目主页请前往** [https://dmp.miraclesses.top](https://dmp.miraclesses.top)
+访问 `http://服务器IP:8082`，首次使用注册管理员账号。
 
-**项目文档请前往** [https://docs.miraclesses.top](https://miraclesses.top)
+## 从旧版 dst-admin-go 迁移（MyDediServer / ugc_mods / 本地模组）
 
----
+完整命令见 [docs/DEPLOY.md](docs/DEPLOY.md)。核心流程：
 
-## :watermelon: DMP云账号
+1. 停止旧面板容器并优雅关闭 DST 世界；
+2. 复制旧游戏目录（包含 `mods/DontStarveLuaJit2`、`zz_hidden_tweaks`、`zz_mem_tuner`、`ugc_mods`）到 `/data/dmp/dst`；
+3. 将旧 `ugc_mods/MyDediServer` 重命名为 `ugc_mods/Cluster_1`（DMP 房间 1 的集群名为 `Cluster_1`）；
+4. 复制旧存档 `MyDediServer` 到 `/data/dmp/klei/DoNotStarveTogether/Cluster_1`；
+5. 启动 DMP，在面板或接口中导入/配置房间，设置端口、`32-bit-luajit` 与 `hide_mods`；
+6. 启动世界并验证日志/模组隐藏。
 
-饥荒管理平台云账号来啦，注册即开通基础版套餐，包含4个免费云端同步额度
+## 上游文档
 
-游戏数据可在云端和本地任意同步，详情请查看[文档](https://docs.miraclesses.top/cloud/)
-
-![dmp-cloud](docs/images/zh/dmp-cloud.png)
-
----
-
-## :love_letter: 代码贡献
-
-欢迎所有开发者贡献代码，以改善和扩展这个项目！
-
-感谢下方开发者对本项目的代码贡献
-
-![代码贡献者](docs/images/contributors.png)
-
-感谢以下群友对AI聊天知识库的贡献
-<div>
-    <img src="https://q1.qlogo.cn/g?b=qq&nk=2446583163&s=100" style="width: 60px; height: 60px;" alt="2446583163">
-    <img src="https://q1.qlogo.cn/g?b=qq&nk=1770072201&s=100" style="width: 60px; height: 60px;" alt="1770072201">
-    <img src="https://q1.qlogo.cn/g?b=qq&nk=1643924918&s=100" style="width: 60px; height: 60px;" alt="1643924918">
-    <img src="https://q1.qlogo.cn/g?b=qq&nk=1810655449&s=100" style="width: 60px; height: 60px;" alt="1810655449">
-    <img src="https://q1.qlogo.cn/g?b=qq&nk=2765013630&s=100" style="width: 60px; height: 60px;" alt="2765013630">
-    <img src="https://q1.qlogo.cn/g?b=qq&nk=3230742618&s=100" style="width: 60px; height: 60px;" alt="3230742618">
-</div>
-
-
-
----
-
-## :cherries: 推广
-
-### 腾讯云
-
-【腾讯云】云服务器、云数据库、COS、CDN、短信等云产品特惠热卖中，[查看详情](https://curl.qcloud.com/2hqqUCWI)
-
-[![](docs/images/zh/tencent-cloud.png)](https://curl.qcloud.com/2hqqUCWI)
-
-### 星云工艺
-
-[星云工艺 · NebulaCraft](https://www.nebulacraft.cn/games/dst?utm_source=dmp-readme&utm_medium=referral&utm_campaign=readme-ad)，饥荒联机版游戏云面板服。**不用自己部署 DMP**：开通后直接使用房间管理面板，多世界 / 创意工坊模组 / 每日备份全部标配，**¥14/月起**！  
-
-- **机型分档**：E5-2680 v4 / Xeon 8272CL / Ryzen 9 7950X / 9950X 等，2 / 4 / 6 / 8 人档，预算优先或追求单核性能都能选
-- **多世界开服**：森林 + 洞穴开箱即用，可加购扩到最多 6 个世界，海难、火山、猪镇自由搭配
-- **模组与存档**：创意工坊模组一键启用（节点缓存加速）；ZIP 存档一键导入，配置 / 模组 / 地图一起迁移
-- **运维与保障**：镇江 / 宁波 BGP 三线 · 不限制核心，不限制内存 · SLA 99.95% · 开通 24 小时内如有不满意无理由全额退款
-
-**优惠码**：`DMPNEBULA`（首月6折） [点我立即开服](https://www.nebulacraft.cn/auth/register?aff=E288GU3C)
-
-[![星云工艺 - NebulaCraft 饥荒联机版游戏云](https://www.nebulacraft.cn/og-cover.jpg?v=20261026)](https://www.nebulacraft.cn/auth/register?aff=E288GU3C)
-
----
-
-## :balloon: 截图
-
-![房间总览](docs/images/zh/rooms.png)
-
-![控制面板](docs/images/zh/dashboard.png)
-
-![平台工具](docs/images/zh/map.png)
-
-![游戏设置](docs/images/zh/game.png)
-
-![模组设置](docs/images/zh/mod.png)
-
-![平台总览](docs/images/zh/platform.png)
-
-### DMP Lite 精简版
-
-包含基本开服功能，仅占用10MB左右内存
-
-![控制面板-精简版](docs/images/zh/lite-dashboard.png)
-
----
-
-## :sparkling_heart: 致谢
-
-本项目[前端页面](https://github.com/miracleEverywhere/dst-management-platform-web)
-基于[materio-vuetify-vuejs-admin-template-free](https://github.com/themeselection/materio-vuetify-vuejs-admin-template-free)二次开发，感谢开源  
-v1与v2版本基于[koi-ui](https://github.com/KoiKite/koi-ui)二次开发，感谢开源
-
-感谢加速站点：
-- [github.akams.cn](https://github.akams.cn/) 
-- [gh.llkk.cc](https://gh.llkk.cc/) 
-- [github.dpik.top](https://github.dpik.top/) 
-- [ghfast.top](https://ghfast.top/)
-
-感谢[长鸽门徒](https://www.bilibili.com/opus/814456568458248259)提供的饥荒emoji字体
-
----
-
-## :sparkles: 打赏
-
-如果你觉得饥荒管理平台对你有帮助的话，可以请我喝一杯咖啡  
-[爱发电(https://afdian.com/a/miracle-dmp)](https://afdian.com/a/miracle-dmp) 
+- [docs/README.md](docs/README.md)
+- 上游文档：<https://docs.miraclesses.top>
