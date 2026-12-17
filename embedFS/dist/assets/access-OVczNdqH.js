@@ -1,0 +1,1 @@
+import{Gr as e,ui as t}from"./index-Cmrk9zpm.js";import n from"./singleLog-DCDAPhIn.js";var r={__name:`access`,setup(r){return(r,i)=>(t(),e(n,{type:`access`}))}};export{r as default};

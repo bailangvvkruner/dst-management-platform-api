@@ -1,0 +1,1 @@
+import{Ai as e,Mi as t,Oi as n,ci as r}from"./index-Cmrk9zpm.js";function i(){let i=e(!1);return r(()=>{window.requestAnimationFrame(()=>{i.value=!0})}),{ssrBootStyles:t(()=>i.value?void 0:{transition:`none !important`}),isBooted:n(i)}}export{i as t};

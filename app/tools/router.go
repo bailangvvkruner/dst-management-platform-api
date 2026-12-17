@@ -29,6 +29,7 @@ func (h *Handler) RegisterRoutes(r *gin.Engine) {
 			tools.DELETE("/snapshot", h.snapshotDelete)
 			tools.GET("/tmi/category", h.categoryGet)
 			tools.GET("/tmi/category/items", h.categoryItemsGet)
+			tools.GET("/tmi/search", h.tmiSearchGet)
 			tools.POST("/tmi/console", h.consolePost)
 			tools.GET("/aichat/setting", h.aiSettingGet)
 			tools.PUT("/aichat/setting", h.aiSettingPut)

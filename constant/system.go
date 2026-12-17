@@ -3,7 +3,7 @@ package constant
 import "time"
 
 // Version 平台版本号
-const Version = "v3.2.9"
+const Version = "v3.2.10"
 
 // ApiVersion 接口版本号
 const ApiVersion = "v3"

@@ -3,6 +3,7 @@ package tools
 import (
 	"dst-management-platform-api/constant"
 	"dst-management-platform-api/database/dao"
+	"dst-management-platform-api/database/models"
 	"dst-management-platform-api/dst"
 	"dst-management-platform-api/logger"
 	"dst-management-platform-api/service"
@@ -20,14 +21,8 @@ func (s *Service) TMICategoryList() service.Result {
 	return service.Success(categories)
 }
 
-// TMICategoryItems 分页获取分类下的图片，缺失的图片从本地 TMI 资源转 base64 并回写缓存
-func (s *Service) TMICategoryItems(category string, page, pageSize int) service.Result {
-	images, err := s.dstImageDao.List(category, page, pageSize)
-	if err != nil {
-		logger.Logger.Errorf("查询数据库失败, err: %v", err)
-		return service.Fail(constant.CodeToolsDBError)
-	}
-
+// fillMissingImages 缺失的图片从本地 TMI 资源转 base64 并回写缓存
+func (s *Service) fillMissingImages(images *dao.PaginatedResult[models.DstImage]) {
 	var needParse []string
 
 	for _, image := range images.Data {
@@ -36,23 +31,49 @@ func (s *Service) TMICategoryItems(category string, page, pageSize int) service.
 		}
 	}
 
-	if len(needParse) > 0 {
-		b64Map := pngsToBase64(needParse, page)
-		for k, v := range b64Map {
-			if v == "" {
-				continue
-			}
-			for index, img := range images.Data {
-				if img.Prefab == k {
-					images.Data[index].Image = v
-					err = s.dstImageDao.UpdateImage(&images.Data[index])
-					if err != nil {
-						logger.Logger.Errorf("更新图片失败: %v, 跳过", err)
-					}
+	if len(needParse) == 0 {
+		return
+	}
+
+	b64Map := pngsToBase64(needParse, 10)
+	for k, v := range b64Map {
+		if v == "" {
+			continue
+		}
+		for index, img := range images.Data {
+			if img.Prefab == k {
+				images.Data[index].Image = v
+				err := s.dstImageDao.UpdateImage(&images.Data[index])
+				if err != nil {
+					logger.Logger.Errorf("更新图片失败: %v, 跳过", err)
 				}
 			}
 		}
 	}
+}
+
+// TMICategoryItems 分页获取分类下的图片，缺失的图片从本地 TMI 资源转 base64 并回写缓存
+func (s *Service) TMICategoryItems(category string, page, pageSize int) service.Result {
+	images, err := s.dstImageDao.List(category, page, pageSize)
+	if err != nil {
+		logger.Logger.Errorf("查询数据库失败, err: %v", err)
+		return service.Fail(constant.CodeToolsDBError)
+	}
+
+	s.fillMissingImages(images)
+
+	return service.Success(images)
+}
+
+// TMISearch 按关键词搜索物品与实体，支持中文名、英文名和 prefab
+func (s *Service) TMISearch(keyword string, page, pageSize int) service.Result {
+	images, err := s.dstImageDao.Search(keyword, page, pageSize)
+	if err != nil {
+		logger.Logger.Errorf("查询数据库失败, err: %v", err)
+		return service.Fail(constant.CodeToolsDBError)
+	}
+
+	s.fillMissingImages(images)
 
 	return service.Success(images)
 }

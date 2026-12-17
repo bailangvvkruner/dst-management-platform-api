@@ -1,9 +1,12 @@
 package dao
 
 import (
+	"strings"
+
 	"dst-management-platform-api/database/models"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type DstImageDAO struct {
@@ -27,6 +30,71 @@ func (d *DstImageDAO) List(category string, page, pageSize int) (*PaginatedResul
 	images, err := d.Query(page, pageSize, "category = ?", category)
 
 	return images, err
+}
+
+// escapeLikeKeyword 转义 LIKE 通配符，避免用户输入的 %、_ 被当成通配符
+func escapeLikeKeyword(keyword string) string {
+	replacer := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+
+	return replacer.Replace(keyword)
+}
+
+// Search 按 prefab / 中文名 / 英文名搜索物品与实体，多个关键词需同时命中
+func (d *DstImageDAO) Search(keyword string, page, pageSize int) (*PaginatedResult[models.DstImage], error) {
+	if page < 1 {
+		page = 1
+	}
+	if pageSize < 1 {
+		pageSize = 10
+	}
+	if pageSize > 200 {
+		pageSize = 200
+	}
+
+	result := &PaginatedResult[models.DstImage]{
+		Data:     []models.DstImage{},
+		Page:     page,
+		PageSize: pageSize,
+	}
+
+	tokens := strings.Fields(strings.ToLower(strings.TrimSpace(keyword)))
+	if len(tokens) == 0 {
+		return result, nil
+	}
+
+	conditions := make([]string, 0, len(tokens))
+	args := make([]any, 0, len(tokens)*3)
+	for _, token := range tokens {
+		pattern := "%" + escapeLikeKeyword(token) + "%"
+		conditions = append(conditions, "(LOWER(prefab) LIKE ? ESCAPE '\\' OR LOWER(name_zh) LIKE ? ESCAPE '\\' OR LOWER(name_en) LIKE ? ESCAPE '\\')")
+		args = append(args, pattern, pattern, pattern)
+	}
+	where := strings.Join(conditions, " AND ")
+
+	if err := d.db.Model(&models.DstImage{}).Where(where, args...).Count(&result.TotalCount).Error; err != nil {
+		return nil, err
+	}
+
+	// 完全匹配优先，其次前缀匹配，最后按 id 保持稳定顺序
+	first := tokens[0]
+	prefix := escapeLikeKeyword(first) + "%"
+	orderSQL := "CASE WHEN LOWER(prefab) = ? OR LOWER(name_zh) = ? OR LOWER(name_en) = ? THEN 0 " +
+		"WHEN LOWER(prefab) LIKE ? ESCAPE '\\' OR LOWER(name_zh) LIKE ? ESCAPE '\\' OR LOWER(name_en) LIKE ? ESCAPE '\\' THEN 1 ELSE 2 END, id"
+	err := d.db.Model(&models.DstImage{}).
+		Where(where, args...).
+		Order(clause.OrderBy{Expression: clause.Expr{
+			SQL:                orderSQL,
+			Vars:               []any{first, first, first, prefix, prefix, prefix},
+			WithoutParentheses: true,
+		}}).
+		Offset((page - 1) * pageSize).
+		Limit(pageSize).
+		Find(&result.Data).Error
+	if err != nil {
+		return nil, err
+	}
+
+	return result, nil
 }
 
 func (d *DstImageDAO) UpdateImage(img *models.DstImage) error {

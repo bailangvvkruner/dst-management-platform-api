@@ -183,6 +183,21 @@ func (h *Handler) categoryItemsGet(c *gin.Context) {
 	message.Respond(c, h.svc.TMICategoryItems(reqForm.Category, reqForm.Page, reqForm.PageSize))
 }
 
+func (h *Handler) tmiSearchGet(c *gin.Context) {
+	var reqForm struct {
+		Keyword  string `json:"keyword" form:"keyword"`
+		Page     int    `json:"page" form:"page"`
+		PageSize int    `json:"pageSize" form:"pageSize"`
+	}
+	if err := c.ShouldBindQuery(&reqForm); err != nil {
+		logger.Logger.Infof("请求参数错误: %v, api: %s", err, c.Request.URL.Path)
+		message.Respond(c, service.Fail(constant.CodeToolsBadRequest))
+		return
+	}
+
+	message.Respond(c, h.svc.TMISearch(reqForm.Keyword, reqForm.Page, reqForm.PageSize))
+}
+
 func (h *Handler) consolePost(c *gin.Context) {
 	var reqForm struct {
 		RoomID  int    `json:"roomID" binding:"required"`

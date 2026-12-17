@@ -1,0 +1,1 @@
+import{Gr as e,ui as t}from"./index-Cmrk9zpm.js";import n from"./singleLog-DCDAPhIn.js";var r={__name:`runtime`,setup(r){return(r,i)=>(t(),e(n,{type:`runtime`}))}};export{r as default};
