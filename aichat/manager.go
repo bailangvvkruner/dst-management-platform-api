@@ -510,7 +510,7 @@ func (m *Manager) answer(ctx context.Context, game *dst.Game, setting models.AIC
 	messages = append(messages, session.messages...)
 	messages = append(messages, userMessage)
 
-	answer, err := m.client.complete(ctx, ChatConfigFromModel(setting.AIModelConfig), messages)
+	answer, _, err := m.client.ChatText(ctx, ChatConfigFromModel(setting.AIModelConfig), messages, ChatOptions{})
 	if err != nil {
 		if ctx.Err() != nil {
 			return
