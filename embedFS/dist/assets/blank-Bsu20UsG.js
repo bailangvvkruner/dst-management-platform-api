@@ -1,1 +1,0 @@
-import{E as e,Xr as t,mi as n,qr as r,ui as i}from"./index-HOFDUywj.js";var a={},o={class:`layout-wrapper layout-blank`,"data-allow-mismatch":``},s=e(a,[[`render`,function(e,a){let s=n(`router-view`);return i(),r(`div`,o,[t(s)])}]]);export{s as default};

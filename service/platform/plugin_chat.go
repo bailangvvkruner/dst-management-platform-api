@@ -11,6 +11,7 @@ import (
 	nethttp "net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -62,35 +63,47 @@ func (s *Service) installAiChatPlugin(actor service.Actor, proxy string) service
 
 const aiChatWikiURL = "https://raw.githubusercontent.com/bailangvvkruner/dst-management-platform-api/master/aichat/wiki/wiki.zip"
 
-func installAiChatWiki(proxy string) error {
-	downloadURL := aiChatWikiURL
-	if proxy != "" {
-		if proxy[len(proxy)-1] != '/' {
-			proxy += "/"
+// aiChatWikiMirrorPrefixes 是直连失败后的备用 GitHub 加速节点。
+var aiChatWikiMirrorPrefixes = []string{
+	"https://gh-proxy.com/",
+	"https://ghproxy.net/",
+}
+
+// aiChatWikiDownloadURLs 按优先级生成下载地址：用户代理、直连 GitHub、备用镜像。
+func aiChatWikiDownloadURLs(proxy string) []string {
+	urls := make([]string, 0, len(aiChatWikiMirrorPrefixes)+2)
+	seen := make(map[string]struct{}, len(aiChatWikiMirrorPrefixes)+2)
+	add := func(url string) {
+		if url == "" {
+			return
 		}
-		downloadURL = proxy + aiChatWikiURL
+		if _, exists := seen[url]; exists {
+			return
+		}
+		seen[url] = struct{}{}
+		urls = append(urls, url)
 	}
 
-	if err := utils.EnsureDirExists(constant.PluginAiChatPath); err != nil {
-		return fmt.Errorf("创建 AI Chat 插件目录失败: %w", err)
+	if proxy != "" {
+		add(strings.TrimSuffix(proxy, "/") + "/" + aiChatWikiURL)
 	}
-	temporaryDir, err := os.MkdirTemp(constant.PluginAiChatPath, ".wiki-install-")
-	if err != nil {
-		return fmt.Errorf("创建 Wiki 临时目录失败: %w", err)
+	add(aiChatWikiURL)
+	for _, prefix := range aiChatWikiMirrorPrefixes {
+		add(strings.TrimSuffix(prefix, "/") + "/" + aiChatWikiURL)
 	}
-	defer os.RemoveAll(temporaryDir)
+	return urls
+}
 
-	client := &nethttp.Client{Timeout: constant.HttpTimeout * time.Second}
+func downloadAiChatWikiZip(client *nethttp.Client, downloadURL, zipPath string) error {
 	resp, err := client.Get(downloadURL)
 	if err != nil {
-		return fmt.Errorf("下载 Wiki 压缩包失败: %w", err)
+		return err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != nethttp.StatusOK {
-		return fmt.Errorf("下载 Wiki 压缩包失败，HTTP 状态码: %s", resp.Status)
+		return fmt.Errorf("HTTP 状态码: %s", resp.Status)
 	}
 
-	zipPath := filepath.Join(temporaryDir, "wiki.zip")
 	zipFile, err := os.Create(zipPath)
 	if err != nil {
 		return fmt.Errorf("创建 Wiki 压缩包失败: %w", err)
@@ -102,6 +115,37 @@ func installAiChatWiki(proxy string) error {
 	}
 	if closeErr != nil {
 		return fmt.Errorf("关闭 Wiki 压缩包失败: %w", closeErr)
+	}
+	return nil
+}
+
+func installAiChatWiki(proxy string) error {
+	if err := utils.EnsureDirExists(constant.PluginAiChatPath); err != nil {
+		return fmt.Errorf("创建 AI Chat 插件目录失败: %w", err)
+	}
+	temporaryDir, err := os.MkdirTemp(constant.PluginAiChatPath, ".wiki-install-")
+	if err != nil {
+		return fmt.Errorf("创建 Wiki 临时目录失败: %w", err)
+	}
+	defer os.RemoveAll(temporaryDir)
+
+	zipPath := filepath.Join(temporaryDir, "wiki.zip")
+	client := &nethttp.Client{Timeout: constant.HttpTimeout * time.Second}
+	urls := aiChatWikiDownloadURLs(proxy)
+	var lastErr error
+	downloaded := false
+	for _, downloadURL := range urls {
+		err := downloadAiChatWikiZip(client, downloadURL, zipPath)
+		if err == nil {
+			downloaded = true
+			break
+		}
+		lastErr = err
+		_ = os.Remove(zipPath)
+		logger.Logger.Warnf("下载 AI Chat Wiki 失败, url: %s, err: %v", downloadURL, err)
+	}
+	if !downloaded {
+		return fmt.Errorf("下载 Wiki 压缩包失败: %w", lastErr)
 	}
 
 	temporaryWikiDir := filepath.Join(temporaryDir, "wiki")
