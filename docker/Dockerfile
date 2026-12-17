@@ -1,5 +1,5 @@
 # 第1阶段：构建应用（构建镜像不进入最终镜像）
-FROM golang:1.27.5 AS build
+FROM golang:latest AS build
 
 ARG GOPROXY
 ARG GOSUMDB

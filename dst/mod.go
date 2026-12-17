@@ -810,29 +810,47 @@ func (g *Game) getEnabledMods(worldID int) ([]DownloadedMod, error) {
 	}
 
 	var modsID []DownloadedMod
+	seen := make(map[int]struct{}, len(mods))
 	for k, config := range mods {
 		// enabled=false 的条目仍会留在 modoverrides.lua 里（Klei 客户端生成或导入存档会这样写），
 		// 游戏并未加载它，这里必须跳过，否则禁用中的模组会被当成启用。
 		if config == nil || !config.Enabled {
 			continue
 		}
-		modIDSlice := strings.Split(k, "-")
-		var modID int
-		if len(modIDSlice) < 2 {
-			// 禁本地配置
-			modID = 0
-		} else {
-			modID, err = strconv.Atoi(modIDSlice[1])
-			if err != nil {
-				modID = 0
-			}
+		modID, ok := modIDFromConfigKey(k)
+		if !ok {
+			// 本地模组（如 zz_hidden_tweaks）不是 workshop 模组，不能映射成内置的
+			// client_mods_disabled（ID 0），否则前端会把所有本地模组显示成“禁本地模组”已开启。
+			continue
 		}
+		if _, duplicated := seen[modID]; duplicated {
+			continue
+		}
+		seen[modID] = struct{}{}
 		modsID = append(modsID, DownloadedMod{
 			ID: modID,
 		})
 	}
 
 	return modsID, nil
+}
+
+// modIDFromConfigKey 将 modoverrides.lua 中的键解析为面板使用的模组 ID。
+// client_mods_disabled 是 DMP 内置的“禁本地模组”开关，映射为 0；
+// workshop-<数字> 映射为对应 workshop ID；其他键是本地模组，不参与启用列表。
+func modIDFromConfigKey(key string) (int, bool) {
+	key = strings.TrimSpace(key)
+	if key == "client_mods_disabled" {
+		return 0, true
+	}
+	if !strings.HasPrefix(key, "workshop-") {
+		return 0, false
+	}
+	id, err := strconv.Atoi(strings.TrimPrefix(key, "workshop-"))
+	if err != nil || id <= 0 {
+		return 0, false
+	}
+	return id, true
 }
 
 func (g *Game) modDisable(modID int) error {
