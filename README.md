@@ -26,7 +26,7 @@
    - 自动下载安装 32 位 LuaJIT 发行包（GitHub Release，带 sha256 校验与 gh-proxy 镜像回退），已安装时跳过（`DMP_LUAJIT_X86_FORCE=1` 可强制更新）。
    - 自动补齐 64 位 LuaJIT 启动器；已有自定义 x64 启动器时保留不动。
 5. **精简 Docker 镜像**：多阶段构建，运行时 `debian:bookworm-slim`，静态编译 Go，仅保留运行依赖。
-6. **自动构建发布**：推送 `v*` 标签触发 GitHub Actions，构建 `dmp.tgz` / `dmp_darwin.tgz` / `dmp-lite.tgz` 草稿 Release，并推送 GHCR 镜像 `:v3.2.10` 与 `:latest`。
+6. **自动构建发布**：推送 `v*` 标签触发 GitHub Actions，构建 `dmp.tgz` / `dmp_darwin.tgz` / `dmp-lite.tgz` 草稿 Release，并推送 GHCR 镜像 `:v3.2.11` 与 `:latest`。
 7. **AI 全流式调用**：AI 诊断与游戏内 AI 对话的所有 Chat Completions 请求统一使用 `stream: true`，支持流式工具调用（tool_calls 增量聚合）与正文增量回调；诊断报告继续通过 SSE 流式输出。向量（embedding）接口协议本身不支持流式，保持普通请求。
 8. **TMI 控制台搜索物品 / 实体**：参考 TMIR 模组（Too Many Items Rearranged）的搜索能力，在 TMI 工具页新增搜索框和历史记录，支持中文名、英文名、prefab 代码搜索及多关键词组合（空格分隔），结果可分页并直接生成到玩家背包/脚下；接口：`GET /v3/tools/tmi/search?keyword=关键词&page=1&pageSize=20`。
 

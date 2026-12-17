@@ -36,6 +36,7 @@ func TestDstImageSearch(t *testing.T) {
 	err := d.InitImages([]models.DstImage{
 		{Prefab: "gold", Category: "material", NameZh: "金子", NameEn: "Gold"},
 		{Prefab: "goldnugget", Category: "material", NameZh: "金块", NameEn: "Gold Nugget"},
+		{Prefab: "goldnugget", Category: "event", NameZh: "金块", NameEn: "Gold Nugget"},
 		{Prefab: "goldenpickaxe", Category: "tool", NameZh: "黄金鹤嘴锄", NameEn: "Golden Pickaxe"},
 		{Prefab: "golden_fishingrod", Category: "tool", NameZh: "黄金钓竿", NameEn: "Golden Fishing Rod"},
 		{Prefab: "cutstone", Category: "material", NameZh: "石头", NameEn: "Cut Stone"},
@@ -54,7 +55,7 @@ func TestDstImageSearch(t *testing.T) {
 		wantPrefabs []string
 	}{
 		{
-			name:        "english prefix with exact match first",
+			name:        "english prefix with exact match first and dedup prefab",
 			keyword:     "gold",
 			page:        1,
 			pageSize:    20,

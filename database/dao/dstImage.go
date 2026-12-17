@@ -71,20 +71,31 @@ func (d *DstImageDAO) Search(keyword string, page, pageSize int) (*PaginatedResu
 	}
 	where := strings.Join(conditions, " AND ")
 
-	if err := d.db.Model(&models.DstImage{}).Where(where, args...).Count(&result.TotalCount).Error; err != nil {
+	// 同一个 prefab 可能出现在多个分类的物品清单里，搜索时只保留 id 最小的一条
+	dedup := d.db.Model(&models.DstImage{}).
+		Select("MIN(id)").
+		Where(where, args...).
+		Group("prefab")
+	base := d.db.Model(&models.DstImage{}).Where("id IN (?)", dedup)
+
+	if err := base.Count(&result.TotalCount).Error; err != nil {
 		return nil, err
 	}
 
-	// 完全匹配优先，其次前缀匹配，最后按 id 保持稳定顺序
+	// 完全匹配 > prefab 前缀 > 名称前缀 > prefab 包含；同级别短 prefab 优先
 	first := tokens[0]
 	prefix := escapeLikeKeyword(first) + "%"
-	orderSQL := "CASE WHEN LOWER(prefab) = ? OR LOWER(name_zh) = ? OR LOWER(name_en) = ? THEN 0 " +
-		"WHEN LOWER(prefab) LIKE ? ESCAPE '\\' OR LOWER(name_zh) LIKE ? ESCAPE '\\' OR LOWER(name_en) LIKE ? ESCAPE '\\' THEN 1 ELSE 2 END, id"
+	contains := "%" + escapeLikeKeyword(first) + "%"
+	orderSQL := "CASE " +
+		"WHEN LOWER(prefab) = ? OR LOWER(name_zh) = ? OR LOWER(name_en) = ? THEN 0 " +
+		"WHEN LOWER(prefab) LIKE ? ESCAPE '\\' THEN 1 " +
+		"WHEN LOWER(name_zh) LIKE ? ESCAPE '\\' OR LOWER(name_en) LIKE ? ESCAPE '\\' THEN 2 " +
+		"WHEN LOWER(prefab) LIKE ? ESCAPE '\\' THEN 3 ELSE 4 END, LENGTH(prefab), id"
 	err := d.db.Model(&models.DstImage{}).
-		Where(where, args...).
+		Where("id IN (?)", dedup).
 		Order(clause.OrderBy{Expression: clause.Expr{
 			SQL:                orderSQL,
-			Vars:               []any{first, first, first, prefix, prefix, prefix},
+			Vars:               []any{first, first, first, prefix, prefix, prefix, contains},
 			WithoutParentheses: true,
 		}}).
 		Offset((page - 1) * pageSize).

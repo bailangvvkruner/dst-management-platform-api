@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (e.g. v3.2.10)"
+        description: "Release tag (e.g. v3.2.11)"
         required: false
-        default: "v3.2.10"
+        default: "v3.2.11"
 
 env:
   REGISTRY_SERVER_ADDRESS: ghcr.io/bailangvvkruner/dst-management-platform-api
@@ -66,7 +66,7 @@ jobs:
             TAG="${{ github.ref_name }}"
           fi
           if [ -z "$TAG" ] || [ "$TAG" = "master" ] || [ "$TAG" = "main" ]; then
-            TAG="v3.2.10"
+            TAG="v3.2.11"
           fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
@@ -97,7 +97,7 @@ jobs:
             TAG="${{ github.ref_name }}"
           fi
           if [ -z "$TAG" ] || [ "$TAG" = "master" ] || [ "$TAG" = "main" ]; then
-            TAG="v3.2.10"
+            TAG="v3.2.11"
           fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
