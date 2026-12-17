@@ -5,6 +5,11 @@ services:
     restart: unless-stopped
     # DST 需要 UDP 游戏端口；Linux 推荐 host 网络，避免端口映射遗漏
     network_mode: host
+    ulimits:
+      stack: 67108864
+      core: 0
+    tmpfs:
+      - /tmp:exec,mode:1777
     volumes:
       - ./klei:/root/.klei
       - ./data:/root/data

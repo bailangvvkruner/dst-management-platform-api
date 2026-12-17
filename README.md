@@ -40,6 +40,11 @@ services:
     container_name: dmp
     restart: unless-stopped
     network_mode: host
+    ulimits:
+      stack: 67108864
+      core: 0
+    tmpfs:
+      - /tmp:exec,mode:1777
     volumes:
       - ./klei:/root/.klei
       - ./data:/root/data
